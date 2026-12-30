@@ -1,0 +1,8 @@
+# Only publish this overlay. Keep course data, agent copies and credentials local.
+/*
+!/.gitignore
+!/README.md
+!/benchmark.py
+!/extra_cases.json
+!/policy.txt
+!/test_benchmark.py

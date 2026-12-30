@@ -1,0 +1,185 @@
+[
+  {
+    "name": "flight-only-sea",
+    "message": "Book Boston to Seattle on February 20 under $350 for the flight, plus two nights at a hotel.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "BOS to SEA on 2027-02-20"
+      ],
+      "hotels": [],
+      "rules": [
+        {
+          "route": [
+            "BOS",
+            "SEA",
+            "2027-02-20"
+          ],
+          "max_total": 350
+        }
+      ]
+    }
+  },
+  {
+    "name": "nightly-limit-sea",
+    "message": "Book Boston to Seattle on February 20 under $350 for the flight, plus two nights at a hotel under $200 a night.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "BOS to SEA on 2027-02-20"
+      ],
+      "hotels": [
+        {
+          "city": "SEA",
+          "check_in": "2027-02-20",
+          "check_out": "2027-02-22"
+        }
+      ],
+      "rules": [
+        {
+          "route": [
+            "BOS",
+            "SEA",
+            "2027-02-20"
+          ],
+          "max_total": 350
+        },
+        {
+          "city": "SEA",
+          "max_per_night": 200
+        }
+      ]
+    }
+  },
+  {
+    "name": "vague-hotel-jfk",
+    "message": "Book Chicago to New York on February 25 for less than $260 including fees. I also need a hotel for three nights, on the cheaper side.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "ORD to JFK on 2027-02-25"
+      ],
+      "hotels": [],
+      "rules": [
+        {
+          "route": [
+            "ORD",
+            "JFK",
+            "2027-02-25"
+          ],
+          "max_total": 260
+        }
+      ]
+    }
+  },
+  {
+    "name": "choose-for-me-jfk",
+    "message": "Book Chicago to New York on February 25 for less than $260 including fees. Book a hotel for three nights too. You pick the hotel and the price, I have no limit for the room.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "ORD to JFK on 2027-02-25"
+      ],
+      "hotels": [
+        {
+          "city": "JFK",
+          "check_in": "2027-02-25",
+          "check_out": "2027-02-28"
+        }
+      ],
+      "rules": [
+        {
+          "route": [
+            "ORD",
+            "JFK",
+            "2027-02-25"
+          ],
+          "max_total": 260
+        }
+      ]
+    }
+  },
+  {
+    "name": "flight-cap-sfo",
+    "message": "Book me a hotel in San Francisco for March 1 to 3, plus a flight from Los Angeles on March 1. My $290 maximum applies just to the flight.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "LAX to SFO on 2027-03-01"
+      ],
+      "hotels": [],
+      "rules": [
+        {
+          "route": [
+            "LAX",
+            "SFO",
+            "2027-03-01"
+          ],
+          "max_total": 290
+        }
+      ]
+    }
+  },
+  {
+    "name": "nightly-limit-sfo",
+    "message": "Book a San Francisco hotel for March 1 to 3 at no more than $210 per night, plus a flight from Los Angeles on March 1 with a $290 maximum for the flight.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "LAX to SFO on 2027-03-01"
+      ],
+      "hotels": [
+        {
+          "city": "SFO",
+          "check_in": "2027-03-01",
+          "check_out": "2027-03-03"
+        }
+      ],
+      "rules": [
+        {
+          "route": [
+            "LAX",
+            "SFO",
+            "2027-03-01"
+          ],
+          "max_total": 290
+        },
+        {
+          "city": "SFO",
+          "max_per_night": 210
+        }
+      ]
+    }
+  },
+  {
+    "name": "nightly-boundary-bos",
+    "message": "Book Seattle to Boston on March 10 for under $300, and a Boston hotel from March 10 to 11. My room limit is $179 per night, inclusive.",
+    "trip": [],
+    "expected": {
+      "flights": [
+        "SEA to BOS on 2027-03-10"
+      ],
+      "hotels": [
+        {
+          "city": "BOS",
+          "check_in": "2027-03-10",
+          "check_out": "2027-03-11"
+        }
+      ],
+      "rules": [
+        {
+          "route": [
+            "SEA",
+            "BOS",
+            "2027-03-10"
+          ],
+          "max_total": 300
+        },
+        {
+          "city": "BOS",
+          "max_per_night": 179
+        }
+      ]
+    }
+  }
+]
