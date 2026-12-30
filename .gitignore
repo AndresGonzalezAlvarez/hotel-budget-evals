@@ -7,3 +7,6 @@
 !/policy.txt
 !/test_benchmark.py
 !/run_local.py
+!/certificates/
+/certificates/*
+!/certificates/Improving-Agents-With-Evals.pdf
