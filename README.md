@@ -1,5 +1,7 @@
 # Hotel budget evaluations
 
+[10 public tasks on Harbor Hub](https://hub.harborframework.com/datasets/andresgonzalezalvarez/budget-bench) · [Local agent results](#local-agent-comparison) · [Reproduce the checks](#reproduce-the-checks)
+
 A traveler asks for a flight under $350 and two nights in Seattle. Can the assistant book the flight and ask how much to spend on the hotel? What if the traveler adds “under $200 a night”?
 
 This capstone extends [LangChain Academy’s travel assistant](https://github.com/langchain-ai/lca-evals/tree/a66c065eee3387e75a525584acd772a4cb3a11c7/travel-assistant). It adds [seven cases](extra_cases.json) to three course examples. Five requests require a question and five permit a hotel booking. The cases include vague budgets, explicit permission to choose the price and an inclusive nightly cap.
