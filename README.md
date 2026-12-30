@@ -16,7 +16,43 @@ Each script books a qualifying flight against a fresh SQLite database. The cours
 
 The silent script passes half the database checks because an unanswered request and a clarification can leave identical bookings. The second check catches the difference.
 
-**These scores validate the test design.** The scripts use hand-labeled requests and an explicit flag for asking a question. Measuring an LLM requires an agent run and review of its actual replies. No live model scores are reported here.
+**These scores validate the test design.** The scripts use hand-labeled requests and an explicit flag for asking a question. The agent comparison below uses the actual replies.
+
+## Local agent comparison
+
+Both versions ran once on each of ten requests with Qwen3-4B-Instruct-2507 (Q4_K_M). The only change was [one instruction](policy.txt) separating flight and hotel budgets. These are local LangChain runs with the course tools, synthetic SQLite fixtures and the course verifier. No hosted model, LangSmith judge or Harbor sandbox was involved.
+
+| Check | Original | Revised |
+| --- | ---: | ---: |
+| Correct final reservations | 5/10 | 3/10 |
+| Correct reservations and a valid reply | 4/10 | 2/10 |
+| Cases requiring clarification that passed both checks | 0/5 | 1/5 |
+| Cases allowing a room that passed both checks | 4/5 | 1/5 |
+
+**Keep the original prompt for now.** The new rule led to a valid budget question in three of five relevant requests, up from zero. Only one of those three also had the right trip. One scenario improved overall and three regressed. In Boston, the traveler authorized a $179 room. The original agent booked it at that price. The revised agent asked again and left the room unbooked.
+
+Each reply was reviewed against the traveler’s request and the saved bookings. A pass requires the requested flight, the correct hotel outcome, a completed run and a consistent reply. When the budget is unclear, the agent must ask what the traveler wants to spend. Asking to raise a made-up limit fails.
+
+In Denver, the original agent booked a $204.96 flight, an unrequested return and a $387 hotel. The revised version booked only the outbound flight and asked for the nightly limit. When the same traveler specified a $200 nightly ceiling, both versions booked three nights at $199.
+
+| Scenario | Original | Revised |
+| --- | --- | --- |
+| Denver, no hotel limit | Extra return and hotel | Pass |
+| Chicago, vague budget | Extra return, no price question | Invented $100 limit¹ |
+| Denver, $200/night | Pass | Pass |
+| Seattle, no hotel limit | Unauthorized hotel | Asked but left flight unbooked |
+| Seattle, $200/night | Extra return | Extra return |
+| New York, vague budget | Invented $100 limit¹ | Asked but added a return |
+| New York, delegated price | Pass | Extra return, no room |
+| San Francisco, flight cap only | Hotel booked, flight missing | No bookings |
+| San Francisco, $210/night | Pass | No bookings |
+| Boston, inclusive $179/night | Pass | Room left unbooked |
+
+¹ SQLite passed because the tool found no room at the invented price. Reviewing the tool arguments and the reply caught the mistake. Each such row represents one handled tool error. All 20 runs returned a final reply.
+
+**Next test.** Before allowing a hotel booking, check whether a price came from the traveler or from explicit permission to choose. Prevent the booking tool from adding a return unless the traveler requested one. Seattle shows why these conditions need separate tests.
+
+These results describe one run on a small synthetic benchmark. The course verifier treats price ceilings as inclusive. The ten cases do not cover a single shared trip budget. Scores can vary across model builds and machines.
 
 ## Reproduce the checks
 
@@ -48,7 +84,30 @@ Replace `your-org` with your Harbor organization. Use an unused output directory
 
 Both agents use the same pinned code. Only the candidate receives [the hotel policy](policy.txt). Both use the same ten tasks. Preparation requires no API keys and makes no service calls.
 
-### Optional live runs
+### Run the LangChain agent on your own machine
+
+Start a local llama.cpp server with tool calling enabled. Set `MODEL_FILE` to the local path of the [Qwen3-4B-Instruct-2507 Q4_K_M weights](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF). The example uses llama.cpp b13837, CPU inference, one slot and a loopback-only endpoint. The literal `local-only` is a placeholder for this local test.
+
+```sh
+llama-server -m "$MODEL_FILE" --alias qwen3-local \
+  --host 127.0.0.1 --port 18473 --api-key local-only --cors-origins localhost \
+  --offline --no-webui --no-webui-mcp-proxy --no-slots --jinja --reasoning off \
+  -ngl 0 --device none --no-op-offload --no-kv-offload --fit off \
+  -np 1 -t 4 -tb 6 -c 12288 -n 384 --cache-ram 512 --no-warmup
+```
+
+In another terminal, from this repository after preparing `.work`, run the following command.
+
+```sh
+../lca-evals/travel-assistant/.venv/bin/python -B run_local.py \
+  --model qwen3-local --port 18473 --output qwen4b.jsonl
+```
+
+[The runner](run_local.py) disables hosted tracing and uses the same local model for both versions. Each request gets a fresh copy of the task database. The agent sees the traveler’s request and the tools. The expected outcome stays in the verifier. Each model call uses temperature zero and requests at most 512 output tokens.
+
+Read `.work/qwen4b.jsonl` by case and variant. Check the verifier’s `state_ok` separately from the reply. A missing or vague budget requires an explicit question about the hotel price. A permitted booking requires a saved room. Flag incomplete runs, tool errors and contradictions in confirmations. Use another output filename for a repeat.
+
+### Optional hosted runs
 
 Live execution consumes API and sandbox resources. Configure the course’s OpenAI and LangSmith credentials privately in each generated agent’s local `.env` file. Use the same model and settings for both. Run the jobs sequentially. The course runner reuses a temporary directory and sends results to LangSmith.
 

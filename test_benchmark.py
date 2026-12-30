@@ -2,17 +2,27 @@
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from benchmark import INTENT, ROOT
+from run_local import failed_tool, restore_fixture
 
 
 class WorkspaceTest(unittest.TestCase):
+    def test_tool_error_signals(self):
+        self.assertTrue(failed_tool(SimpleNamespace(status="error", content="bad request")))
+        self.assertTrue(failed_tool(SimpleNamespace(content='{"error":"no rooms"}')))
+        self.assertFalse(failed_tool(SimpleNamespace(content='[{"id":"abc"}]')))
+        self.assertFalse(failed_tool(SimpleNamespace(content="No changes.")))
+
     def test_controls_and_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "comparison"
@@ -49,6 +59,20 @@ class WorkspaceTest(unittest.TestCase):
                 self.assertEqual((task / "instruction.md").read_text().strip(), case["message"])
                 for rel in ["environment/travel.tar.gz", "environment/Dockerfile", "tests/test.sh", "tests/test_state.py"]:
                     self.assertGreater((task / rel).stat().st_size, 0)
+                with tarfile.open(task / "environment/travel.tar.gz") as archive:
+                    member, = archive.getmembers()
+                    self.assertTrue(member.isfile())
+                    self.assertEqual(member.name, "travel.db")
+                    self.assertEqual((member.uid, member.gid, member.mtime), (0, 0, 0))
+                    self.assertFalse(member.uname or member.gname or member.pax_headers)
+                restored = out / (name + ".db")
+                restore_fixture(task, restored)
+                with sqlite3.connect(restored) as connection:
+                    count, = connection.execute(
+                        "SELECT COUNT(*) FROM reservations WHERE user_id = 'user_001'"
+                    ).fetchone()
+                    self.assertEqual(count, 0)
+                connection.close()
             retry = subprocess.run(command, capture_output=True, text=True)
             self.assertNotEqual(retry.returncode, 0)
             self.assertIn("Existing data is left untouched", retry.stderr)

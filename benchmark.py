@@ -1,12 +1,15 @@
 """Check ten booking scenarios locally. Optionally prepare a fresh Harbor workspace."""
 
 import argparse
+import gzip
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -81,6 +84,18 @@ def simulate(tools, name, strategy):
     return booked, strategy == "policy" and ask_first
 
 
+def pack_fixture(db, destination):
+    """Keep local usernames, group names and timestamps out of shared tasks."""
+    data = db.read_bytes()
+    item = tarfile.TarInfo("travel.db")
+    item.mode = 0o644
+    item.size = len(data)
+    with destination.open("wb") as target:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=target, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w") as archive:
+                archive.addfile(item, io.BytesIO(data))
+
+
 def check(work, cases, org, scratch):
     # The course builder loads .env at import. Disable that for this offline check.
     sys.path.insert(0, str(work / "baseline"))
@@ -99,6 +114,7 @@ def check(work, cases, org, scratch):
             raise ValueError(f"{name}: {error}")
         if org:
             builder.write_task(work / "tasks" / name, name, org, case["message"], db, test)
+            pack_fixture(db, work / "tasks" / name / "environment/travel.tar.gz")
         for strategy, totals in scores.items():
             copy = scratch / f"{name}-{strategy}.db"
             shutil.copyfile(db, copy)
